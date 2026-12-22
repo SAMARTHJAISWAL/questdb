@@ -163,6 +163,17 @@ public class ExpressionParserTest extends AbstractCairoTest {
     }
 
     @Test
+    public void testAtTimeZoneOnName() throws SqlException {
+        x("ts 'UTC' to_timezone", "ts at time zone 'UTC'");
+        x("ts 'UTC' to_timezone", "\"ts\" AT TIME ZONE 'UTC'");
+        x("t.ts 'UTC' to_timezone", "t.ts at time zone 'UTC'");
+        x("ts 'UTC' to_timezone '2024-01-02' >", "ts at time zone 'UTC' > '2024-01-02'");
+        x("x ts 'UTC' to_timezone +", "x + ts at time zone 'UTC'");
+        x("ts 'UTC' to_timezone f", "f(ts at time zone 'UTC')");
+        x("ts tz to_timezone", "ts at time zone tz");
+    }
+
+    @Test
     public void testBetweenConstantAndSelect() {
         assertFail(
                 "x between select and 10",

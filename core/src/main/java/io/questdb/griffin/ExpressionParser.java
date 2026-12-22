@@ -1759,6 +1759,15 @@ public class ExpressionParser {
                             if (tok != null && SqlKeywords.isTimeKeyword(tok)) {
                                 tok = SqlUtil.fetchNext(lexer);
                                 if (tok != null && SqlKeywords.isZoneKeyword(tok)) {
+                                    // A plain name, such as a column, waits on the operator stack in case
+                                    // '(' follows and makes it a function. AT TIME ZONE ends it as an
+                                    // operand, so it goes to the output ahead of the zone, or to_timezone
+                                    // would find only the zone there.
+                                    ExpressionNode operand = opStack.peek();
+                                    if (prevBranch == BRANCH_LITERAL && operand != null && operand.type == ExpressionNode.LITERAL) {
+                                        argStackDepth = onNode(listener, operand, argStackDepth, prevBranch);
+                                        opStack.pop();
+                                    }
                                     // do the zone thing
                                     thisBranch = BRANCH_TIMESTAMP_ZONE;
                                 } else {

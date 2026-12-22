@@ -68,6 +68,40 @@ public class TimestampAtTimeZoneTest extends AbstractCairoTest {
     }
 
     @Test
+    public void testColumn() throws Exception {
+        assertMemoryLeak(() -> {
+            execute("CREATE TABLE t (id INT, ts TIMESTAMP, ts_ns TIMESTAMP_NS) TIMESTAMP(ts) PARTITION BY DAY");
+            execute("""
+                    INSERT INTO t VALUES
+                        (1, '2024-01-01T00:00:00.000000Z', '2024-01-01T00:00:00.000000001Z'),
+                        (3, '2024-01-03T00:00:00.000000Z', '2024-01-03T00:00:00.000000001Z')
+                    """);
+            assertQuery("SELECT id, ts AT TIME ZONE 'Europe/Berlin' x, t.ts_ns AT TIME ZONE 'Europe/Berlin' y FROM t")
+                    .noLeakCheck()
+                    .expectSize()
+                    .returns("""
+                            id\tx\ty
+                            1\t2024-01-01T01:00:00.000000Z\t2024-01-01T01:00:00.000000001Z
+                            3\t2024-01-03T01:00:00.000000Z\t2024-01-03T01:00:00.000000001Z
+                            """);
+            assertQuery("SELECT id FROM t WHERE ts AT TIME ZONE 'UTC' > '2024-01-02'")
+                    .noLeakCheck()
+                    .returns("""
+                            id
+                            3
+                            """);
+            assertQuery("SELECT id FROM t ORDER BY ts AT TIME ZONE 'UTC' DESC")
+                    .noLeakCheck()
+                    .expectSize()
+                    .returns("""
+                            id
+                            3
+                            1
+                            """);
+        });
+    }
+
+    @Test
     public void testFail1() throws Exception {
         assertQuery("select to_timestamp('2022-03-11T22:00:30.555555Z') at 'UTC'")
                 .fails(54, "',', 'from' or 'over' expected");
