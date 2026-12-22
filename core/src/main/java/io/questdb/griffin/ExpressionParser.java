@@ -1762,9 +1762,11 @@ public class ExpressionParser {
                                     // A plain name, such as a column, waits on the operator stack in case
                                     // '(' follows and makes it a function. AT TIME ZONE ends it as an
                                     // operand, so it goes to the output ahead of the zone, or to_timezone
-                                    // would find only the zone there.
+                                    // would find only the zone there. The type of a cast, as in
+                                    // 'x'::timestamp, stays: the '::' under it takes it as it unwinds.
                                     ExpressionNode operand = opStack.peek();
-                                    if (prevBranch == BRANCH_LITERAL && operand != null && operand.type == ExpressionNode.LITERAL) {
+                                    if (prevBranch == BRANCH_LITERAL && operand != null
+                                            && operand.type == ExpressionNode.LITERAL && !isTypeQualifier()) {
                                         argStackDepth = onNode(listener, operand, argStackDepth, prevBranch);
                                         opStack.pop();
                                     }
